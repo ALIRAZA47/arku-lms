@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ARKU LMS — Prototype</title>
+<link rel="stylesheet" href="theme.css"/>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #ebe8e1; overflow: hidden; }
+  body { font-family: 'Public Sans', ui-sans-serif, system-ui, sans-serif; }
+
+  .stage {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .stage-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(196, 90, 59, .08), transparent 50%),
+      radial-gradient(ellipse at 100% 100%, rgba(31, 58, 95, .08), transparent 50%),
+      #ebe8e1;
+    z-index: 0;
+  }
+
+  .frame-wrap {
+    position: relative;
+    width: 1280px; height: 832px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 30px 80px rgba(41,38,27,.18), 0 6px 12px rgba(41,38,27,.06);
+    overflow: hidden;
+    transform-origin: center center;
+  }
+  .mobile-frame-wrap {
+    position: relative;
+    width: 391px; height: 828px;
+    transform-origin: center center;
+  }
+
+  .corner-label {
+    position: fixed; top: 16px; left: 20px;
+    font-family: 'Newsreader', serif;
+    font-style: italic;
+    font-weight: 500;
+    color: #29261b;
+    font-size: 18px;
+    z-index: 10;
+    letter-spacing: -0.01em;
+  }
+  .corner-label small {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    color: #7a7565;
+    letter-spacing: 0.08em;
+    margin-left: 8px;
+    text-transform: uppercase;
+  }
+
+  /* Hotspot pulses */
+  .hotspot {
+    cursor: pointer;
+    position: relative;
+  }
+  .hotspot::after {
+    content: '';
+    position: absolute; inset: -3px;
+    border: 2px dashed rgba(196, 90, 59, .55);
+    border-radius: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  body.show-hotspots .hotspot::after { opacity: 1; }
+
+  /* Top toolbar */
+  .toolbar {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 100;
+    background: #29261b; color: #f6f4ef;
+    border-radius: 999px;
+    padding: 6px 6px 6px 16px;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 8px 24px rgba(41,38,27,.18);
+    font-size: 12px;
+  }
+  .toolbar .pill { display: flex; gap: 2px; background: rgba(255,255,255,.06); border-radius: 999px; padding: 2px; }
+  .toolbar .pill button {
+    background: transparent; border: 0; color: rgba(246,244,239,.7);
+    padding: 5px 12px; border-radius: 999px;
+    font-size: 11px; font-weight: 500; cursor: pointer;
+    font-family: inherit;
+  }
+  .toolbar .pill button.active { background: rgba(246,244,239,.12); color: #f6f4ef; }
+  .toolbar .sep { width: 1px; height: 14px; background: rgba(255,255,255,.12); }
+  .toolbar .ghost {
+    background: transparent; border: 0; color: rgba(246,244,239,.6);
+    padding: 5px 8px; border-radius: 999px;
+    font-size: 11px; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .toolbar .ghost:hover { color: #f6f4ef; }
+  .toolbar input[type=checkbox] { accent-color: #c45a3b; }
+
+  .breadcrumbs {
+    position: fixed; top: 16px; right: 20px;
+    z-index: 10;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #7a7565;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .breadcrumbs b { color: #29261b; font-weight: 600; }
+
+  .nav-arrow {
+    position: fixed;
+    top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(41, 38, 27, .85);
+    color: #f6f4ef;
+    border: 0;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    z-index: 10;
+    font-size: 18px;
+  }
+  .nav-arrow:disabled { opacity: .25; cursor: default; }
+  .nav-back { left: 20px; }
+  .nav-next { right: 20px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: #29261b; color: #f6f4ef;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(41,38,27,.25);
+    display: flex; align-items: center; gap: 10px;
+    z-index: 200;
+    animation: toast-in .25s ease-out;
+  }
+  .toast .dot { width: 8px; height: 8px; border-radius: 50%; background: #4f7d4d; }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="components.jsx"></script>
+<script type="text/babel" src="screens/auth.jsx"></script>
+<script type="text/babel" src="screens/dashboard.jsx"></script>
+<script type="text/babel" src="screens/courses.jsx"></script>
+<script type="text/babel" src="screens/attendance.jsx"></script>
+<script type="text/babel" src="screens/academics.jsx"></script>
+<script type="text/babel" src="screens/system.jsx"></script>
+<script type="text/babel" src="screens/mobile.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useLayoutEffect } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "light",
+  "density": "cozy",
+  "pair": "editorial",
+  "device": "desktop"
+}/*EDITMODE-END*/;
+
+// Persisted prototype state
+const STORE_KEY = 'arku-proto-v1';
+const loadStore = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
+const saveStore = (s) => localStorage.setItem(STORE_KEY, JSON.stringify(s));
+
+const FLOWS = {
+  desktop: [
+    { id: 'login',     label: 'Login',           Cmp: () => <LoginScreen/>,            crumb: 'Auth · Login' },
+    { id: 'dash',      label: 'Dashboard',       Cmp: () => <DashboardScreen/>,        crumb: 'Home · Dashboard' },
+    { id: 'catalog',   label: 'Course catalog',  Cmp: () => <CatalogScreen/>,          crumb: 'Browse · Catalog' },
+    { id: 'mine',      label: 'My courses',      Cmp: () => <MyCoursesScreen/>,        crumb: 'Study · My courses' },
+    { id: 'detail',    label: 'Course detail',   Cmp: () => <CourseDetailScreen/>,     crumb: 'Study · PHIL 204' },
+    { id: 'mark',      label: 'Mark attendance', Cmp: () => <MarkAttendanceScreen/>,   crumb: 'PHIL 204 · Live attendance' },
+    { id: 'attend',    label: 'Attendance log',  Cmp: () => <AttendanceSheetScreen/>,  crumb: 'Records · Attendance sheet' },
+    { id: 'asg',       label: 'Assignments',     Cmp: () => <AssignmentsScreen/>,      crumb: 'Coursework · Assignments' },
+    { id: 'grades',    label: 'Grades',          Cmp: () => <GradesScreen/>,           crumb: 'Records · Grades' },
+    { id: 'cal',       label: 'Calendar',        Cmp: () => <CalendarScreen/>,         crumb: 'Plan · Calendar' },
+    { id: 'notif',     label: 'Notifications',   Cmp: () => <NotificationsScreen/>,    crumb: 'Inbox · Notifications' },
+    { id: 'profile',   label: 'Profile',         Cmp: () => <ProfileScreen/>,          crumb: 'You · Profile & settings' },
+  ],
+  mobile: [
+    { id: 'm-login',   label: 'Login',           Cmp: (p) => <MobileLogin {...p}/>,           crumb: 'Mobile · Login' },
+    { id: 'm-dash',    label: 'Dashboard',       Cmp: (p) => <MobileDashboard {...p}/>,       crumb: 'Mobile · Dashboard' },
+    { id: 'm-mine',    label: 'My courses',      Cmp: (p) => <MobileMyCourses {...p}/>,       crumb: 'Mobile · My courses' },
+    { id: 'm-detail',  label: 'Course',          Cmp: (p) => <MobileCourseDetail {...p}/>,    crumb: 'Mobile · PHIL 204' },
+    { id: 'm-mark',    label: 'Mark att.',       Cmp: (p) => <MobileMarkAttendance {...p}/>,  crumb: 'Mobile · Live attendance' },
+    { id: 'm-att',     label: 'Att. sheet',      Cmp: (p) => <MobileAttSheet {...p}/>,        crumb: 'Mobile · Attendance' },
+    { id: 'm-notif',   label: 'Inbox',           Cmp: (p) => <MobileNotifs {...p}/>,          crumb: 'Mobile · Notifications' },
+  ],
+};
+
+// Hotspot link component (renders a transparent button over a region)
+const Hotspot = ({ to, style, label, onClick }) => (
+  <button
+    className="hotspot"
+    onClick={onClick}
+    aria-label={label || `Go to ${to}`}
+    style={{
+      position: 'absolute',
+      background: 'transparent',
+      border: 0,
+      cursor: 'pointer',
+      ...style,
+    }}/>
+);
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [store, setStore] = useState(() => {
+    const s = loadStore();
+    return { screen: t.device === 'mobile' ? 'm-login' : 'login', history: [], showHotspots: true, ...s };
+  });
+  const [toast, setToast] = useState(null);
+  const [scale, setScale] = useState(1);
+  const wrapRef = useRef(null);
+
+  useEffect(() => { saveStore(store); }, [store]);
+
+  // Switch device → reset to login on that device
+  useEffect(() => {
+    setStore(s => ({ ...s, screen: t.device === 'mobile' ? 'm-login' : 'login', history: [] }));
+  }, [t.device]);
+
+  useEffect(() => {
+    document.body.classList.toggle('show-hotspots', store.showHotspots);
+  }, [store.showHotspots]);
+
+  // Auto-scale frame to fit viewport
+  useLayoutEffect(() => {
+    const fit = () => {
+      const w = t.device === 'mobile' ? 391 : 1280;
+      const h = t.device === 'mobile' ? 828 : 832;
+      const padX = 80, padY = 120;
+      const sx = (window.innerWidth - padX) / w;
+      const sy = (window.innerHeight - padY) / h;
+      setScale(Math.min(1, sx, sy));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [t.device]);
+
+  const flow = FLOWS[t.device];
+  const idx = Math.max(0, flow.findIndex(s => s.id === store.screen));
+  const cur = flow[idx] || flow[0];
+
+  const go = (id) => setStore(s => ({ ...s, screen: id, history: [...s.history, s.screen] }));
+  const back = () => setStore(s => {
+    if (!s.history.length) return s;
+    const prev = s.history[s.history.length - 1];
+    return { ...s, screen: prev, history: s.history.slice(0, -1) };
+  });
+  const fire = (msg) => {
+    setToast(msg);
+    clearTimeout(fire._t);
+    fire._t = setTimeout(() => setToast(null), 2200);
+  };
+
+  // Hotspots layered over each screen — coords are within the 1280×832 / 391×828 frame
+  const hotspots = store.showHotspots ? renderHotspots(cur.id, t.device, go, fire) : null;
+
+  return (
+    <div className="stage" data-theme={t.theme}>
+      <div className="stage-bg"/>
+
+      <div className="corner-label">ARKU<small>Prototype · Spring 2026</small></div>
+      <div className="breadcrumbs"><b>{cur.crumb}</b> · {idx + 1}/{flow.length}</div>
+
+      <div className="toolbar">
+        <span style={{ fontFamily: 'Newsreader, serif', fontStyle: 'italic', fontWeight: 500, paddingRight: 4 }}>arku</span>
+        <span className="sep"/>
+        <div className="pill">
+          <button className={t.device === 'desktop' ? 'active' : ''} onClick={() => setTweak('device', 'desktop')}>Desktop</button>
+          <button className={t.device === 'mobile' ? 'active' : ''} onClick={() => setTweak('device', 'mobile')}>Mobile</button>
+        </div>
+        <span className="sep"/>
+        <select
+          value={cur.id}
+          onChange={(e) => go(e.target.value)}
+          style={{ background: 'rgba(255,255,255,.06)', color: '#f6f4ef', border: 0, borderRadius: 999, padding: '5px 10px', fontSize: 11, fontFamily: 'inherit', appearance: 'none' }}>
+          {flow.map(s => <option key={s.id} value={s.id} style={{ color: '#29261b' }}>{s.label}</option>)}
+        </select>
+        <span className="sep"/>
+        <label className="ghost" style={{ cursor: 'pointer' }}>
+          <input type="checkbox" checked={store.showHotspots} onChange={e => setStore(s => ({ ...s, showHotspots: e.target.checked }))} style={{ margin: 0 }}/>
+          Hotspots
+        </label>
+        <a href="index.html" className="ghost" style={{ textDecoration: 'none' }}>← Canvas</a>
+      </div>
+
+      <button className="nav-arrow nav-back" onClick={back} disabled={!store.history.length} aria-label="Back">‹</button>
+      <button className="nav-arrow nav-next" onClick={() => go(flow[(idx + 1) % flow.length].id)} aria-label="Next">›</button>
+
+      {/* Stage */}
+      {t.device === 'desktop' ? (
+        <div className="frame-wrap" ref={wrapRef} style={{ transform: `scale(${scale})` }}>
+          <cur.Cmp/>
+          {hotspots}
+        </div>
+      ) : (
+        <div className="mobile-frame-wrap" ref={wrapRef} style={{ transform: `scale(${scale})` }}>
+          <cur.Cmp theme={t.theme} density={t.density} pair={t.pair}/>
+          {hotspots}
+        </div>
+      )}
+
+      {toast && <div className="toast"><span className="dot"/>{toast}</div>}
+
+      <TweaksPanel>
+        <TweakSection label="Device"/>
+        <TweakRadio label="Form factor" value={t.device} options={['desktop','mobile']}
+                    onChange={(v) => setTweak('device', v)}/>
+        <TweakSection label="Theme"/>
+        <TweakRadio label="Mode" value={t.theme} options={['light','dark']}
+                    onChange={(v) => setTweak('theme', v)}/>
+        <TweakSection label="Density"/>
+        <TweakRadio label="Spacing" value={t.density} options={['compact','cozy']}
+                    onChange={(v) => setTweak('density', v)}/>
+        <TweakSection label="Typography"/>
+        <TweakSelect label="Pairing" value={t.pair}
+                     options={[
+                       { value: 'editorial', label: 'Newsreader + Public Sans' },
+                       { value: 'modern',    label: 'Crimson Pro + Manrope' },
+                       { value: 'stately',   label: 'Spectral + DM Sans' },
+                     ]}
+                     onChange={(v) => setTweak('pair', v)}/>
+      </TweaksPanel>
+
+      {/* Apply theme/density/pair to the rendered frame */}
+      <ThemeBridge theme={t.theme} density={t.density} pair={t.pair}/>
+    </div>
+  );
+}
+
+// Stamps theme attrs on the frame's inner .frame node so theme.css picks it up
+function ThemeBridge({ theme, density, pair }) {
+  useEffect(() => {
+    document.querySelectorAll('.frame').forEach(el => {
+      el.dataset.theme = theme;
+      el.dataset.density = density;
+      el.dataset.pair = pair;
+    });
+  }, [theme, density, pair]);
+  return null;
+}
+
+// ----- Hotspot definitions -----
+function renderHotspots(screen, device, go, fire) {
+  if (device === 'desktop') return desktopHotspots(screen, go, fire);
+  return mobileHotspots(screen, go, fire);
+}
+
+function desktopHotspots(screen, go, fire) {
+  switch (screen) {
+    case 'login': return (
+      <>
+        <Hotspot style={{ left: 700, top: 470, width: 480, height: 48 }} label="Sign in" onClick={() => { fire('Welcome back, Maya.'); go('dash'); }}/>
+      </>
+    );
+    case 'dash': return (
+      <>
+        {/* Sidebar */}
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} label="Dashboard" onClick={() => go('dash')}/>
+        <Hotspot style={{ left: 0, top: 120, width: 240, height: 44 }} label="My courses" onClick={() => go('mine')}/>
+        <Hotspot style={{ left: 0, top: 164, width: 240, height: 44 }} label="Catalog" onClick={() => go('catalog')}/>
+        <Hotspot style={{ left: 0, top: 208, width: 240, height: 44 }} label="Calendar" onClick={() => go('cal')}/>
+        <Hotspot style={{ left: 0, top: 252, width: 240, height: 44 }} label="Assignments" onClick={() => go('asg')}/>
+        <Hotspot style={{ left: 0, top: 296, width: 240, height: 44 }} label="Attendance" onClick={() => go('attend')}/>
+        <Hotspot style={{ left: 0, top: 340, width: 240, height: 44 }} label="Grades" onClick={() => go('grades')}/>
+        {/* Top bar */}
+        <Hotspot style={{ left: 1140, top: 18, width: 40, height: 40 }} label="Notifications" onClick={() => go('notif')}/>
+        <Hotspot style={{ left: 1190, top: 18, width: 80, height: 40 }} label="Profile" onClick={() => go('profile')}/>
+        {/* Hero - mark attendance */}
+        <Hotspot style={{ left: 760, top: 320, width: 200, height: 44 }} label="Mark attendance" onClick={() => go('mark')}/>
+        {/* Today schedule rows */}
+        <Hotspot style={{ left: 268, top: 540, width: 580, height: 60 }} label="Open PHIL 204" onClick={() => go('detail')}/>
+      </>
+    );
+    case 'catalog': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+        <Hotspot style={{ left: 0, top: 120, width: 240, height: 44 }} onClick={() => go('mine')}/>
+        <Hotspot style={{ left: 0, top: 252, width: 240, height: 44 }} onClick={() => go('asg')}/>
+        <Hotspot style={{ left: 268, top: 220, width: 320, height: 280 }} label="Open course" onClick={() => go('detail')}/>
+        <Hotspot style={{ left: 268, top: 520, width: 320, height: 280 }} label="Open course" onClick={() => { fire('Enrolled — added to My Courses.'); go('mine'); }}/>
+      </>
+    );
+    case 'mine': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+        <Hotspot style={{ left: 0, top: 164, width: 240, height: 44 }} onClick={() => go('catalog')}/>
+        <Hotspot style={{ left: 0, top: 296, width: 240, height: 44 }} onClick={() => go('attend')}/>
+        <Hotspot style={{ left: 268, top: 220, width: 1000, height: 110 }} label="Open course" onClick={() => go('detail')}/>
+      </>
+    );
+    case 'detail': return (
+      <>
+        <Hotspot style={{ left: 268, top: 80, width: 60, height: 36 }} label="Back" onClick={() => go('mine')}/>
+        <Hotspot style={{ left: 1080, top: 188, width: 200, height: 44 }} label="Mark attendance" onClick={() => go('mark')}/>
+      </>
+    );
+    case 'mark': return (
+      <>
+        <Hotspot style={{ left: 268, top: 80, width: 60, height: 36 }} label="Back" onClick={() => go('detail')}/>
+        <Hotspot style={{ left: 600, top: 660, width: 280, height: 56 }} label="Confirm" onClick={() => { fire('Presence confirmed — code 73K9M.'); go('attend'); }}/>
+      </>
+    );
+    case 'attend': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+        <Hotspot style={{ left: 0, top: 120, width: 240, height: 44 }} onClick={() => go('mine')}/>
+        <Hotspot style={{ left: 0, top: 340, width: 240, height: 44 }} onClick={() => go('grades')}/>
+      </>
+    );
+    case 'asg': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+        <Hotspot style={{ left: 0, top: 296, width: 240, height: 44 }} onClick={() => go('attend')}/>
+        <Hotspot style={{ left: 0, top: 340, width: 240, height: 44 }} onClick={() => go('grades')}/>
+      </>
+    );
+    case 'grades': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+        <Hotspot style={{ left: 0, top: 252, width: 240, height: 44 }} onClick={() => go('asg')}/>
+      </>
+    );
+    case 'cal': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+        <Hotspot style={{ left: 0, top: 252, width: 240, height: 44 }} onClick={() => go('asg')}/>
+      </>
+    );
+    case 'notif': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+      </>
+    );
+    case 'profile': return (
+      <>
+        <Hotspot style={{ left: 0, top: 76, width: 240, height: 44 }} onClick={() => go('dash')}/>
+      </>
+    );
+  }
+  return null;
+}
+
+function mobileHotspots(screen, go, fire) {
+  switch (screen) {
+    case 'm-login': return (
+      <Hotspot style={{ left: 32, top: 470, width: 327, height: 50 }} onClick={() => { fire('Signed in.'); go('m-dash'); }}/>
+    );
+    case 'm-dash': return (
+      <>
+        <Hotspot style={{ left: 32, top: 280, width: 327, height: 130 }} label="Mark attendance" onClick={() => go('m-mark')}/>
+        <Hotspot style={{ left: 32, top: 580, width: 327, height: 70 }} label="Open PHIL 204" onClick={() => go('m-detail')}/>
+        {/* Tab bar */}
+        <Hotspot style={{ left: 0, top: 760, width: 78, height: 60 }} onClick={() => go('m-dash')}/>
+        <Hotspot style={{ left: 78, top: 760, width: 78, height: 60 }} onClick={() => go('m-mine')}/>
+        <Hotspot style={{ left: 156, top: 760, width: 78, height: 60 }} onClick={() => go('m-att')}/>
+        <Hotspot style={{ left: 234, top: 760, width: 78, height: 60 }} onClick={() => go('m-notif')}/>
+      </>
+    );
+    case 'm-mine': return (
+      <>
+        <Hotspot style={{ left: 16, top: 200, width: 359, height: 110 }} onClick={() => go('m-detail')}/>
+        <Hotspot style={{ left: 0, top: 760, width: 78, height: 60 }} onClick={() => go('m-dash')}/>
+        <Hotspot style={{ left: 156, top: 760, width: 78, height: 60 }} onClick={() => go('m-att')}/>
+        <Hotspot style={{ left: 234, top: 760, width: 78, height: 60 }} onClick={() => go('m-notif')}/>
+      </>
+    );
+    case 'm-detail': return (
+      <>
+        <Hotspot style={{ left: 12, top: 60, width: 36, height: 36 }} label="Back" onClick={() => go('m-mine')}/>
+        <Hotspot style={{ left: 32, top: 200, width: 160, height: 36 }} label="Attend" onClick={() => go('m-mark')}/>
+      </>
+    );
+    case 'm-mark': return (
+      <>
+        <Hotspot style={{ left: 12, top: 60, width: 36, height: 36 }} label="Back" onClick={() => go('m-detail')}/>
+        <Hotspot style={{ left: 24, top: 660, width: 343, height: 52 }} onClick={() => { fire('Presence confirmed.'); go('m-att'); }}/>
+      </>
+    );
+    case 'm-att': return (
+      <>
+        <Hotspot style={{ left: 12, top: 60, width: 36, height: 36 }} onClick={() => go('m-dash')}/>
+        <Hotspot style={{ left: 0, top: 760, width: 78, height: 60 }} onClick={() => go('m-dash')}/>
+        <Hotspot style={{ left: 78, top: 760, width: 78, height: 60 }} onClick={() => go('m-mine')}/>
+        <Hotspot style={{ left: 234, top: 760, width: 78, height: 60 }} onClick={() => go('m-notif')}/>
+      </>
+    );
+    case 'm-notif': return (
+      <>
+        <Hotspot style={{ left: 0, top: 760, width: 78, height: 60 }} onClick={() => go('m-dash')}/>
+        <Hotspot style={{ left: 78, top: 760, width: 78, height: 60 }} onClick={() => go('m-mine')}/>
+        <Hotspot style={{ left: 156, top: 760, width: 78, height: 60 }} onClick={() => go('m-att')}/>
+      </>
+    );
+  }
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ARKU LMS — Design Canvas</title>
+<link rel="stylesheet" href="theme.css"/>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; }
+  body { font-family: 'Public Sans', ui-sans-serif, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="components.jsx"></script>
+<script type="text/babel" src="screens/auth.jsx"></script>
+<script type="text/babel" src="screens/dashboard.jsx"></script>
+<script type="text/babel" src="screens/courses.jsx"></script>
+<script type="text/babel" src="screens/attendance.jsx"></script>
+<script type="text/babel" src="screens/academics.jsx"></script>
+<script type="text/babel" src="screens/system.jsx"></script>
+<script type="text/babel" src="screens/mobile.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "light",
+  "density": "cozy",
+  "pair": "editorial",
+  "device": "desktop"
+}/*EDITMODE-END*/;
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const themeProps = { theme: t.theme, density: t.density, pair: t.pair };
+
+  // Apply theme to design canvas chrome too (for dark mode comfort)
+  useEffect(() => {
+    document.documentElement.dataset.theme = t.theme;
+  }, [t.theme]);
+
+  const desktopScreens = [
+    ['login',     'Login',                    LoginScreen],
+    ['signup',    'Signup',                   SignupScreen],
+    ['dash',      'Dashboard',                DashboardScreen],
+    ['catalog',   'Course catalog',           CatalogScreen],
+    ['mine',      'My courses',               MyCoursesScreen],
+    ['detail',    'Course detail · modules',  CourseDetailScreen],
+    ['attend',    'Attendance sheet',         AttendanceSheetScreen],
+    ['mark',      'Mark attendance · code',   MarkAttendanceScreen],
+    ['asg',       'Assignments',              AssignmentsScreen],
+    ['grades',    'Grades & transcript',      GradesScreen],
+    ['cal',       'Calendar · week',          CalendarScreen],
+    ['notif',     'Notifications · inbox',    NotificationsScreen],
+    ['profile',   'Profile & settings',       ProfileScreen],
+    ['states',    'Empty & error states',     StatesScreen],
+  ];
+
+  const mobileScreens = [
+    ['m-login',   'Login',                    MobileLogin],
+    ['m-dash',    'Dashboard',                MobileDashboard],
+    ['m-mine',    'My courses',               MobileMyCourses],
+    ['m-detail',  'Course detail',            MobileCourseDetail],
+    ['m-mark',    'Mark attendance',          MobileMarkAttendance],
+    ['m-att',     'Attendance sheet',         MobileAttSheet],
+    ['m-notif',   'Notifications',            MobileNotifs],
+  ];
+
+  return (
+    <>
+      <DesignCanvas>
+        <DCSection
+          id="cover"
+          title="ARKU · Learning Portal"
+          subtitle="Comprehensive hi-fi · 14 desktop + 7 mobile screens · clean & academic"
+        >
+          <DCArtboard id="brand" label="Brand · cover" width={620} height={520}>
+            <div style={{ width: '100%', height: '100%', background: '#29261b', color: '#f6f4ef', padding: 36, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative', overflow: 'hidden', fontFamily: 'Public Sans, sans-serif' }}>
+              <div className="eyebrow" style={{ color: '#b8893f', fontSize: 11, fontWeight: 600, letterSpacing: '0.12em' }}>ARKU UNIVERSITY · EST. 1962</div>
+              <div>
+                <div className="serif" style={{ fontFamily: 'Newsreader, serif', fontSize: 56, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.05 }}>
+                  Read deeply.<br/>
+                  <span style={{ fontStyle: 'italic', color: '#c45a3b' }}>Question</span> everything.<br/>
+                  Build something.
+                </div>
+                <p style={{ color: 'rgba(246,244,239,.65)', fontSize: 14, maxWidth: 460, marginTop: 18, lineHeight: 1.55 }}>
+                  A minimal, student-only learning portal designed for clarity and speed — sign in, enrol, mark attendance with a code, and ship the work.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: 28, fontSize: 11.5, color: 'rgba(246,244,239,.55)' }}>
+                <div><b style={{ color: '#f6f4ef', fontFamily: 'Newsreader, serif', fontSize: 22, fontWeight: 600 }}>14</b><div>desktop screens</div></div>
+                <div><b style={{ color: '#f6f4ef', fontFamily: 'Newsreader, serif', fontSize: 22, fontWeight: 600 }}>7</b><div>mobile screens</div></div>
+                <div><b style={{ color: '#f6f4ef', fontFamily: 'Newsreader, serif', fontSize: 22, fontWeight: 600 }}>2</b><div>themes</div></div>
+                <div><b style={{ color: '#f6f4ef', fontFamily: 'Newsreader, serif', fontSize: 22, fontWeight: 600 }}>3</b><div>type pairings</div></div>
+              </div>
+              <svg style={{ position: 'absolute', bottom: -100, right: -100, opacity: .12 }} width="360" height="360" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="48" stroke="white" strokeWidth=".4" fill="none"/>
+                <circle cx="50" cy="50" r="36" stroke="white" strokeWidth=".4" fill="none"/>
+                <circle cx="50" cy="50" r="24" stroke="white" strokeWidth=".4" fill="none"/>
+              </svg>
+            </div>
+          </DCArtboard>
+
+          <DCArtboard id="system" label="Design system · tokens" width={640} height={520}>
+            <div style={{ width: '100%', height: '100%', background: '#f6f4ef', padding: 28, fontFamily: 'Public Sans, sans-serif', color: '#29261b', overflow: 'hidden' }}>
+              <div className="eyebrow" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#7a7565' }}>DESIGN TOKENS</div>
+              <div style={{ fontFamily: 'Newsreader, serif', fontSize: 26, fontWeight: 600 }}>The system at a glance</div>
+
+              <div style={{ marginTop: 22, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#7a7565' }}>Palette</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8, marginTop: 6 }}>
+                {[
+                  ['#f6f4ef','Cream'],['#29261b','Ink'],['#1f3a5f','Navy'],['#c45a3b','Terra'],['#b8893f','Gold'],['#4f7d4d','Green'],
+                ].map(([c,n],i)=>(
+                  <div key={i}>
+                    <div style={{ height: 56, borderRadius: 6, background: c, border: '1px solid rgba(0,0,0,.06)' }}/>
+                    <div style={{ fontSize: 11, marginTop: 4, fontWeight: 600 }}>{n}</div>
+                    <div style={{ fontSize: 10, color: '#7a7565', fontFamily: 'JetBrains Mono, monospace' }}>{c}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ marginTop: 18, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#7a7565' }}>Typography</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 8 }}>
+                <div style={{ padding: 14, background: '#fbfaf6', borderRadius: 8, border: '1px solid #ebe5d4' }}>
+                  <div style={{ fontFamily: 'Newsreader, serif', fontSize: 32, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1 }}>Newsreader</div>
+                  <div style={{ fontFamily: 'Newsreader, serif', fontSize: 14, fontStyle: 'italic', color: '#4a4538', marginTop: 4 }}>Editorial · headings</div>
+                </div>
+                <div style={{ padding: 14, background: '#fbfaf6', borderRadius: 8, border: '1px solid #ebe5d4' }}>
+                  <div style={{ fontFamily: 'Public Sans, sans-serif', fontSize: 22, fontWeight: 600 }}>Public Sans</div>
+                  <div style={{ fontFamily: 'Public Sans, sans-serif', fontSize: 12, color: '#4a4538', marginTop: 6 }}>UI body · 14/16/18/22</div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: 18, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#7a7565' }}>Components</div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                <button style={{ height: 32, padding: '0 14px', background: '#1f3a5f', color: '#f6f4ef', border: 0, borderRadius: 8, fontSize: 12, fontWeight: 500 }}>Primary</button>
+                <button style={{ height: 32, padding: '0 14px', background: 'transparent', color: '#29261b', border: '1px solid #d9d2bf', borderRadius: 8, fontSize: 12, fontWeight: 500 }}>Ghost</button>
+                <button style={{ height: 32, padding: '0 14px', background: '#c45a3b', color: '#fff', border: 0, borderRadius: 8, fontSize: 12, fontWeight: 500 }}>Accent</button>
+                <span style={{ height: 22, padding: '0 8px', background: '#e2e8f1', color: '#1f3a5f', borderRadius: 999, fontSize: 11, fontWeight: 500, display: 'inline-flex', alignItems: 'center' }}>Tag · navy</span>
+                <span style={{ height: 22, padding: '0 8px', background: '#dde9d4', color: '#4f7d4d', borderRadius: 999, fontSize: 11, fontWeight: 500, display: 'inline-flex', alignItems: 'center' }}>● Present</span>
+                <span style={{ height: 22, padding: '0 8px', background: '#f1d6cd', color: '#b3422f', borderRadius: 999, fontSize: 11, fontWeight: 500, display: 'inline-flex', alignItems: 'center' }}>● Absent</span>
+              </div>
+            </div>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection
+          id="auth"
+          title="Auth"
+          subtitle="Login & signup · the front door"
+        >
+          {desktopScreens.slice(0, 2).map(([id, label, Cmp]) => (
+            <DCArtboard key={id} id={id} label={label} width={1280} height={832}>
+              <Cmp {...themeProps}/>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        <DCSection
+          id="study"
+          title="Study"
+          subtitle="Dashboard · catalog · enrolled list · course detail"
+        >
+          {desktopScreens.slice(2, 6).map(([id, label, Cmp]) => (
+            <DCArtboard key={id} id={id} label={label} width={1280} height={832}>
+              <Cmp {...themeProps}/>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        <DCSection
+          id="attendance"
+          title="Attendance"
+          subtitle="Sheet (history) + code-based mark"
+        >
+          {desktopScreens.slice(6, 8).map(([id, label, Cmp]) => (
+            <DCArtboard key={id} id={id} label={label} width={1280} height={832}>
+              <Cmp {...themeProps}/>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        <DCSection
+          id="academics"
+          title="Academics"
+          subtitle="Assignments · grades · calendar"
+        >
+          {desktopScreens.slice(8, 11).map(([id, label, Cmp]) => (
+            <DCArtboard key={id} id={id} label={label} width={1280} height={832}>
+              <Cmp {...themeProps}/>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        <DCSection
+          id="system-screens"
+          title="System & profile"
+          subtitle="Notifications · settings · empty/error states"
+        >
+          {desktopScreens.slice(11).map(([id, label, Cmp]) => (
+            <DCArtboard key={id} id={id} label={label} width={1280} height={832}>
+              <Cmp {...themeProps}/>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        <DCSection
+          id="mobile"
+          title="Mobile · responsive"
+          subtitle="iPhone-class screens · 375 × 812"
+        >
+          {mobileScreens.map(([id, label, Cmp]) => (
+            <DCArtboard key={id} id={id} label={label} width={391} height={828}>
+              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0eee9' }}>
+                <Cmp {...themeProps}/>
+              </div>
+            </DCArtboard>
+          ))}
+        </DCSection>
+      </DesignCanvas>
+
+      <TweaksPanel>
+        <TweakSection label="Theme"/>
+        <TweakRadio label="Mode" value={t.theme} options={['light','dark']}
+                    onChange={(v) => setTweak('theme', v)}/>
+        <TweakSection label="Density"/>
+        <TweakRadio label="Spacing" value={t.density} options={['compact','cozy']}
+                    onChange={(v) => setTweak('density', v)}/>
+        <TweakSection label="Typography"/>
+        <TweakSelect label="Pairing" value={t.pair}
+                     options={[
+                       { value: 'editorial', label: 'Newsreader + Public Sans' },
+                       { value: 'modern',    label: 'Crimson Pro + Manrope' },
+                       { value: 'stately',   label: 'Spectral + DM Sans' },
+                     ]}
+                     onChange={(v) => setTweak('pair', v)}/>
+        <TweakSection label="Prototype"/>
+        <a className="twk-btn" href="prototype.html" style={{
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+          height: 28, padding: '0 12px', borderRadius: 7,
+          background: '#1f3a5f', color: '#f6f4ef',
+          fontSize: 11.5, fontWeight: 500, textDecoration: 'none',
+        }}>
+          Open clickable prototype →
+        </a>
+      </TweaksPanel>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+</body>
+</html>
